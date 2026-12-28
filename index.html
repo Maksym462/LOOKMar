@@ -1,0 +1,1491 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>LOOK MARKET — Маркетплейс</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        :root {
+            --bg-app: #f7f8fa;
+            --bg-surface: #ffffff;
+            --bg-muted: #eef1f6;
+            --navy: #162958;
+            --navy-soft: #eef2fa;
+            --blue-cta: #1c7ed6;
+            --blue-cta-hover: #1864ab;
+            --text-main: #111827;
+            --text-sub: #6b7280;
+            --border: #e5e7eb;
+            --gold: #f59f00;
+            --danger: #e03131;
+            --danger-bg: #fff5f5;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', 'Segoe UI', Roboto, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: var(--bg-app);
+            color: var(--text-main);
+            min-height: 100vh;
+            padding-bottom: 92px;
+        }
+
+        /* Splash */
+        .splash-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background: #ffffff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: opacity 0.45s ease, visibility 0.45s ease;
+        }
+        .splash-screen.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+        .splash-logo {
+            font-size: 34px;
+            font-weight: 900;
+            letter-spacing: 2px;
+            color: var(--navy);
+        }
+        .splash-sub {
+            font-size: 12px;
+            letter-spacing: 2.5px;
+            text-transform: uppercase;
+            color: var(--text-sub);
+        }
+
+        /* Container */
+        .app {
+            max-width: 540px;
+            margin: 0 auto;
+            padding: 14px 16px 24px;
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+        .greeting-sub {
+            font-size: 16px;
+            color: var(--text-sub);
+            font-weight: 500;
+        }
+        .greeting-title {
+            font-size: 28px;
+            font-weight: 800;
+            color: var(--navy);
+            line-height: 1.1;
+            margin-top: 2px;
+        }
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+        .city-pill {
+            background: var(--navy);
+            color: #fff;
+            border: none;
+            border-radius: 999px;
+            padding: 7px 12px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .admin-badge {
+            background: var(--danger-bg);
+            color: var(--danger);
+            border: 1px solid rgba(224, 49, 49, 0.25);
+            font-size: 10px;
+            font-weight: 800;
+            padding: 4px 8px;
+            border-radius: 999px;
+        }
+        .mini-btn {
+            background: var(--bg-surface);
+            color: var(--navy);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 6px 10px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        /* Search row */
+        .search-row {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+        .search-wrap {
+            position: relative;
+            flex: 1;
+        }
+        .search-input {
+            width: 100%;
+            height: 44px;
+            padding: 0 14px 0 38px;
+            border-radius: 14px;
+            border: 1px solid var(--border);
+            background: var(--bg-surface);
+            color: var(--text-main);
+            font-size: 14px;
+            outline: none;
+        }
+        .search-icon {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-sub);
+            font-size: 15px;
+        }
+        .filter-sq-btn {
+            width: 44px;
+            height: 44px;
+            border-radius: 14px;
+            border: 1px solid var(--border);
+            background: var(--bg-surface);
+            color: var(--navy);
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .filter-sq-btn.active {
+            background: var(--navy);
+            color: #fff;
+            border-color: var(--navy);
+        }
+
+        /* Section titles & chips */
+        .section-title {
+            font-size: 17px;
+            font-weight: 800;
+            color: var(--navy);
+            margin-bottom: 10px;
+        }
+        .chips {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            padding-bottom: 12px;
+            scrollbar-width: none;
+        }
+        .chips::-webkit-scrollbar { display: none; }
+        .chip {
+            padding: 7px 14px;
+            border-radius: 999px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            color: var(--text-sub);
+            font-size: 12px;
+            font-weight: 700;
+            white-space: nowrap;
+            cursor: pointer;
+        }
+        .chip.active {
+            background: var(--navy);
+            color: #ffffff;
+            border-color: var(--navy);
+        }
+
+        /* Catalog Grid */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+        .product-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            cursor: pointer;
+            box-shadow: 0 2px 10px rgba(22, 41, 88, 0.04);
+        }
+        .card-media {
+            position: relative;
+            aspect-ratio: 1 / 1.05;
+            background: var(--bg-muted);
+        }
+        .card-media img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+        .badge-boost {
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            background: #fff9db;
+            color: #d97706;
+            border: 1px solid #fde68a;
+            border-radius: 999px;
+            padding: 2px 7px;
+            font-size: 10px;
+            font-weight: 800;
+        }
+        .badge-photos {
+            position: absolute;
+            bottom: 8px;
+            left: 8px;
+            background: rgba(17, 24, 39, 0.72);
+            color: #fff;
+            border-radius: 8px;
+            padding: 2px 7px;
+            font-size: 10px;
+            font-weight: 700;
+        }
+        .heart-btn {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            border: none;
+            background: rgba(255, 255, 255, 0.92);
+            color: var(--navy);
+            font-size: 15px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+        }
+        .heart-btn.liked { color: var(--danger); }
+        .quick-add-btn {
+            position: absolute;
+            bottom: 8px;
+            right: 8px;
+            width: 30px;
+            height: 30px;
+            border-radius: 10px;
+            border: none;
+            background: var(--navy);
+            color: #fff;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .card-body {
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+        .card-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-main);
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            line-height: 1.3;
+        }
+        .card-price {
+            font-size: 15px;
+            font-weight: 800;
+            color: var(--navy);
+        }
+        .card-meta {
+            font-size: 11px;
+            color: var(--text-sub);
+        }
+
+        /* My Products View (like 4th screen) */
+        .tabs-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 14px;
+        }
+        .tab-btn {
+            padding: 11px 8px;
+            background: none;
+            border: none;
+            border-bottom: 2px solid transparent;
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text-sub);
+            cursor: pointer;
+        }
+        .tab-btn.active {
+            color: var(--blue-cta);
+            border-bottom-color: var(--blue-cta);
+        }
+        .income-banner {
+            background: var(--navy);
+            color: #fff;
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .income-amount {
+            font-size: 26px;
+            font-weight: 900;
+            line-height: 1.1;
+        }
+        .income-label {
+            font-size: 12px;
+            opacity: 0.8;
+            margin-top: 4px;
+        }
+        .my-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .my-row {
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 10px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .my-thumb {
+            width: 68px;
+            height: 68px;
+            border-radius: 12px;
+            object-fit: cover;
+            background: var(--bg-muted);
+            flex-shrink: 0;
+        }
+        .my-info {
+            flex: 1;
+            min-width: 0;
+        }
+        .my-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--text-main);
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        .my-price {
+            font-size: 15px;
+            font-weight: 800;
+            color: var(--navy);
+            margin-top: 2px;
+        }
+        .my-stats {
+            font-size: 11px;
+            color: var(--text-sub);
+            margin-top: 4px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .my-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .boost-pill {
+            background: #fff9db;
+            color: #d97706;
+            border: 1px solid #fde68a;
+            border-radius: 10px;
+            padding: 6px 9px;
+            font-size: 11px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+        .del-sq {
+            background: var(--danger-bg);
+            color: var(--danger);
+            border: none;
+            border-radius: 10px;
+            padding: 6px 9px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        /* Profile / Favorites View */
+        .profile-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 14px;
+        }
+        .profile-name {
+            font-size: 20px;
+            font-weight: 800;
+            color: var(--navy);
+        }
+        .profile-sub {
+            font-size: 13px;
+            color: var(--text-sub);
+            margin-top: 4px;
+        }
+
+        /* Bottom Nav */
+        .bottom-nav {
+            position: fixed;
+            left: 50%;
+            bottom: 12px;
+            transform: translateX(-50%);
+            width: calc(100% - 24px);
+            max-width: 508px;
+            background: var(--navy);
+            border-radius: 22px;
+            padding: 8px 14px;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+            z-index: 90;
+            box-shadow: 0 12px 28px rgba(22, 41, 88, 0.25);
+        }
+        .nav-btn {
+            background: none;
+            border: none;
+            color: rgba(255, 255, 255, 0.72);
+            padding: 7px 6px;
+            border-radius: 14px;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+        }
+        .nav-btn.active {
+            background: rgba(255, 255, 255, 0.14);
+            color: #ffffff;
+        }
+
+        /* Sticky CTA inside My Products */
+        .sticky-cta {
+            margin-top: 14px;
+            width: 100%;
+            background: var(--blue-cta);
+            color: #fff;
+            border: none;
+            border-radius: 14px;
+            padding: 14px;
+            font-size: 15px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        /* Modals */
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(17, 24, 39, 0.5);
+            z-index: 200;
+            align-items: flex-end;
+        }
+        .modal.open { display: flex; }
+        .sheet {
+            width: 100%;
+            max-width: 540px;
+            margin: 0 auto;
+            background: var(--bg-surface);
+            border-radius: 24px 24px 0 0;
+            padding: 20px;
+            max-height: 92vh;
+            overflow-y: auto;
+        }
+        .sheet-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+        }
+        .sheet-title {
+            font-size: 18px;
+            font-weight: 800;
+            color: var(--navy);
+        }
+        .close-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: none;
+            background: var(--bg-muted);
+            color: var(--text-main);
+            font-size: 18px;
+            cursor: pointer;
+        }
+
+        .detail-img {
+            width: 100%;
+            max-height: 320px;
+            object-fit: contain;
+            background: var(--bg-muted);
+            border-radius: 16px;
+            display: block;
+        }
+        .gallery-wrap { position: relative; margin-bottom: 10px; }
+        .gallery-nav {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            border: 1px solid var(--border);
+            background: rgba(255, 255, 255, 0.92);
+            color: var(--navy);
+            font-size: 18px;
+            cursor: pointer;
+        }
+        .gallery-prev { left: 10px; }
+        .gallery-next { right: 10px; }
+        .thumbs-row {
+            display: flex;
+            gap: 6px;
+            overflow-x: auto;
+            margin-bottom: 12px;
+        }
+        .thumb-item {
+            width: 54px;
+            height: 54px;
+            border-radius: 10px;
+            object-fit: cover;
+            border: 2px solid transparent;
+            opacity: 0.65;
+            cursor: pointer;
+        }
+        .thumb-item.active { border-color: var(--navy); opacity: 1; }
+
+        .field { margin-bottom: 12px; }
+        .field label {
+            display: block;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-sub);
+            margin-bottom: 6px;
+        }
+        .field input, .field select, .field textarea {
+            width: 100%;
+            padding: 11px 12px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            background: var(--bg-app);
+            color: var(--text-main);
+            font-size: 14px;
+            outline: none;
+        }
+        .option-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+        .option-pill {
+            padding: 8px 13px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            background: var(--bg-muted);
+            color: var(--text-main);
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .option-pill.active {
+            background: var(--navy);
+            color: #fff;
+            border-color: var(--navy);
+        }
+        .upload-trigger {
+            width: 100%;
+            padding: 12px;
+            border-radius: 12px;
+            border: 1px dashed #9ca3af;
+            background: var(--bg-app);
+            color: var(--navy);
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .preview-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin-top: 10px;
+        }
+        .preview-card {
+            position: relative;
+            aspect-ratio: 1 / 1;
+            border-radius: 10px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+        }
+        .preview-card img { width: 100%; height: 100%; object-fit: cover; }
+        .remove-photo-btn {
+            position: absolute;
+            top: 4px;
+            right: 4px;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            border: none;
+            background: rgba(17, 24, 39, 0.85);
+            color: #fff;
+            cursor: pointer;
+        }
+
+        .boost-option {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 13px 14px;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            margin-bottom: 8px;
+            cursor: pointer;
+        }
+        .boost-option.selected {
+            border-color: var(--blue-cta);
+            background: var(--navy-soft);
+        }
+        .btn-blue {
+            width: 100%;
+            padding: 13px;
+            border-radius: 14px;
+            border: none;
+            background: var(--blue-cta);
+            color: #fff;
+            font-size: 14px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+        .btn-navy {
+            width: 100%;
+            padding: 13px;
+            border-radius: 14px;
+            border: none;
+            background: var(--navy);
+            color: #fff;
+            font-size: 14px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+        .btn-ghost {
+            width: 100%;
+            padding: 12px;
+            border-radius: 14px;
+            border: 1px solid var(--border);
+            background: var(--bg-surface);
+            color: var(--text-main);
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 8px;
+        }
+        .status-msg {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 36px 16px;
+            color: var(--text-sub);
+            font-size: 14px;
+        }
+        .agree-row {
+            display: flex;
+            gap: 8px;
+            align-items: flex-start;
+            font-size: 12px;
+            color: var(--text-sub);
+            margin: 12px 0;
+        }
+        .report-item {
+            background: var(--bg-app);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px;
+            margin-bottom: 10px;
+            font-size: 13px;
+        }
+    </style>
+</head>
+<body>
+    <div class="splash-screen" id="splashScreen">
+        <div class="splash-logo">LOOK</div>
+        <div class="splash-sub">market</div>
+    </div>
+
+    <div class="app">
+        <div class="header">
+            <div>
+                <div class="greeting-sub">Привіт,</div>
+                <div class="greeting-title" id="userGreeting">LOOK 👋</div>
+            </div>
+            <div class="header-right">
+                <button class="city-pill" id="cityPillBtn" onclick="cycleCityFilter()">📍 Усі міста</button>
+                <span id="adminBadge" class="admin-badge" style="display:none;">ADMIN</span>
+                <button id="reportsBtn" class="mini-btn" style="display:none;" onclick="openReportsModal()">Скарги</button>
+                <button class="mini-btn" onclick="openRulesModal()">Правила</button>
+            </div>
+        </div>
+
+        <!-- VIEW 1: CATALOG -->
+        <div id="viewCatalog">
+            <div class="search-row">
+                <div class="search-wrap">
+                    <span class="search-icon">🔍</span>
+                    <input type="text" class="search-input" id="searchInput" placeholder="Пошук товарів, брендів, міст..." oninput="filterProducts()">
+                </div>
+                <button class="filter-sq-btn" id="condFilterBtn" onclick="toggleConditionFilter()" title="Фільтр за станом">⚡</button>
+            </div>
+
+            <div class="section-title">Популярні категорії</div>
+            <div class="chips" id="catChips">
+                <div class="chip active" onclick="setCatFilter('Всі', this)">Усі</div>
+                <div class="chip" onclick="setCatFilter('Одяг', this)">Одяг</div>
+                <div class="chip" onclick="setCatFilter('Взуття', this)">Взуття</div>
+                <div class="chip" onclick="setCatFilter('Аксесуари', this)">Аксесуари</div>
+                <div class="chip" onclick="setCatFilter('Електроніка', this)">Електроніка</div>
+            </div>
+
+            <div class="grid" id="productGrid">
+                <div class="status-msg">Завантаження каталогу...</div>
+            </div>
+        </div>
+
+        <!-- VIEW 2: MY PRODUCTS -->
+        <div id="viewMyProducts" style="display:none;">
+            <div class="tabs-row">
+                <button class="tab-btn active" id="tabActiveBtn" onclick="setMyTab('active')">Активні оголошення</button>
+                <button class="tab-btn" id="tabFavBtn" onclick="setMyTab('favorites')">Вибране (<span id="favCountBadge">0</span>)</button>
+            </div>
+
+            <div class="income-banner">
+                <div>
+                    <div class="income-amount" id="myTotalValue">0 ₴</div>
+                    <div class="income-label">Сума моїх активних лотів</div>
+                </div>
+                <div style="text-align:right;">
+                    <div style="font-size:18px;font-weight:800;" id="myTotalViews">0</div>
+                    <div class="income-label">Переглядів</div>
+                </div>
+            </div>
+
+            <div class="my-list" id="myProductsList"></div>
+            <button class="sticky-cta" onclick="openAddModal()">+ Нове оголошення</button>
+        </div>
+
+        <!-- VIEW 3: PROFILE -->
+        <div id="viewProfile" style="display:none;">
+            <div class="profile-card">
+                <div class="profile-name" id="profileName">Користувач</div>
+                <div class="profile-sub" id="profileHandle">@username</div>
+                <div class="profile-sub" id="profileStats" style="margin-top:8px;">Оголошень: 0 • Вибране: 0</div>
+            </div>
+            <button class="btn-blue" onclick="openAddModal()">+ Продати товар</button>
+            <button class="btn-ghost" onclick="openRulesModal()">Правила платформи</button>
+        </div>
+    </div>
+
+    <!-- Bottom Navigation -->
+    <div class="bottom-nav">
+        <button class="nav-btn active" id="navCatalog" onclick="switchView('catalog')">
+            <span>⊞</span>
+            <span>Каталог</span>
+        </button>
+        <button class="nav-btn" id="navMine" onclick="switchView('mine')">
+            <span>📦</span>
+            <span>Мої лоти</span>
+        </button>
+        <button class="nav-btn" id="navProfile" onclick="switchView('profile')">
+            <span>👤</span>
+            <span>Профіль</span>
+        </button>
+    </div>
+
+    <!-- Detail Modal -->
+    <div class="modal" id="detailModal">
+        <div class="sheet">
+            <div class="sheet-header">
+                <span class="sheet-title">Деталі оголошення</span>
+                <button class="close-btn" onclick="closeModal('detailModal')">&times;</button>
+            </div>
+            <div id="detailContent"></div>
+        </div>
+    </div>
+
+    <!-- Add Product Modal -->
+    <div class="modal" id="addModal">
+        <div class="sheet">
+            <div class="sheet-header">
+                <span class="sheet-title">Нове оголошення</span>
+                <button class="close-btn" onclick="closeModal('addModal')">&times;</button>
+            </div>
+
+            <div class="field">
+                <label>Назва товару *</label>
+                <input type="text" id="itemTitle" placeholder="Наприклад: Худі">
+            </div>
+            <div class="field">
+                <label>Ціна (грн) *</label>
+                <input type="number" id="itemPrice" placeholder="2500" min="1">
+            </div>
+            <div class="field">
+                <label>Категорія *</label>
+                <select id="itemCategory" onchange="handleCategoryChange()">
+                    <option value="Одяг">Одяг</option>
+                    <option value="Взуття">Взуття</option>
+                    <option value="Аксесуари">Аксесуари</option>
+                    <option value="Електроніка">Електроніка</option>
+                </select>
+            </div>
+            <div class="field">
+                <label>Стан товару *</label>
+                <div class="option-pills" id="conditionPills">
+                    <button type="button" class="option-pill active" data-value="new" onclick="selectOption('condition', 'new', this)">Нове</button>
+                    <button type="button" class="option-pill" data-value="used" onclick="selectOption('condition', 'used', this)">Б/У</button>
+                </div>
+            </div>
+            <div class="field" id="sizeFieldGroup">
+                <label id="sizeFieldLabel">Розмір *</label>
+                <div class="option-pills" id="sizePills">
+                    <button type="button" class="option-pill" data-value="XS" onclick="selectOption('size', 'XS', this)">XS</button>
+                    <button type="button" class="option-pill" data-value="S" onclick="selectOption('size', 'S', this)">S</button>
+                    <button type="button" class="option-pill active" data-value="M" onclick="selectOption('size', 'M', this)">M</button>
+                    <button type="button" class="option-pill" data-value="L" onclick="selectOption('size', 'L', this)">L</button>
+                    <button type="button" class="option-pill" data-value="XL" onclick="selectOption('size', 'XL', this)">XL</button>
+                    <button type="button" class="option-pill" data-value="One Size" onclick="selectOption('size', 'One Size', this)">One Size</button>
+                </div>
+                <input type="text" id="customSizeInput" style="display:none;" placeholder="Введіть розмір">
+            </div>
+            <div class="field">
+                <label>Повний опис *</label>
+                <textarea id="itemDesc" placeholder="Стан, заміри, комплект..."></textarea>
+            </div>
+            <div class="field">
+                <label>Місто *</label>
+                <input type="text" id="itemCity" placeholder="Київ">
+            </div>
+            <div class="field">
+                <label id="photoLabel">Фото товару: обрано 0 з 8 (мінімум 1 фото) *</label>
+                <input type="file" id="itemPhoto" accept="image/*" multiple style="display:none;" onchange="handlePhotoSelection(event)">
+                <button type="button" class="upload-trigger" onclick="document.getElementById('itemPhoto').click()">
+                    Обрати або додати фото (від 1 до 8)
+                </button>
+                <div class="preview-grid" id="photoPreviewGrid"></div>
+            </div>
+            <div class="agree-row">
+                <input type="checkbox" id="agreeRules">
+                <span>Підтверджую, що товар не порушує <a href="#" onclick="openRulesModal(); return false;">Правила платформи</a>.</span>
+            </div>
+            <button class="btn-blue" id="publishBtn" onclick="publishProduct()">Опублікувати для всіх</button>
+        </div>
+    </div>
+
+    <!-- Promotion Modal (like 3rd screen) -->
+    <div class="modal" id="boostModal">
+        <div class="sheet">
+            <div class="sheet-header">
+                <span class="sheet-title">Просування товару</span>
+                <button class="close-btn" onclick="closeModal('boostModal')">&times;</button>
+            </div>
+            <p style="font-size:13px;color:var(--text-sub);margin-bottom:14px;">
+                Підніміть оголошення у топ каталогу та додайте позначку просування.
+            </p>
+            <div id="boostOptions">
+                <div class="boost-option selected" data-days="1" onclick="selectBoost(1, this)">
+                    <b>1 день</b><span>⭐ 150</span>
+                </div>
+                <div class="boost-option" data-days="5" onclick="selectBoost(5, this)">
+                    <b>5 днів</b><span>⭐ 500</span>
+                </div>
+                <div class="boost-option" data-days="7" onclick="selectBoost(7, this)">
+                    <b>7 днів</b><span>⭐ 700</span>
+                </div>
+                <div class="boost-option" data-days="14" onclick="selectBoost(14, this)">
+                    <b>14 днів</b><span>⭐ 1 200</span>
+                </div>
+            </div>
+            <button class="btn-blue" onclick="applyBoost()">Застосувати</button>
+        </div>
+    </div>
+
+    <!-- Rules Modal -->
+    <div class="modal" id="rulesModal">
+        <div class="sheet">
+            <div class="sheet-header">
+                <span class="sheet-title">Правила платформи</span>
+                <button class="close-btn" onclick="closeModal('rulesModal')">&times;</button>
+            </div>
+            <div style="font-size:13px;line-height:1.6;color:#374151;display:flex;flex-direction:column;gap:8px;">
+                <p><b>1.</b> Продавці відповідають за достовірність опису та фото.</p>
+                <p><b>2.</b> Заборонено зброю, наркотики, підробки, шахрайство та спам.</p>
+                <p><b>3.</b> Дозволено від 1 до 8 фото на товар.</p>
+                <p><b>4.</b> Адміністрація може видаляти оголошення за скаргами.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Reports Modal -->
+    <div class="modal" id="reportsModal">
+        <div class="sheet">
+            <div class="sheet-header">
+                <span class="sheet-title">Скарги користувачів</span>
+                <button class="close-btn" onclick="closeModal('reportsModal')">&times;</button>
+            </div>
+            <div id="reportsList">Завантаження...</div>
+        </div>
+    </div>
+
+    <script>
+        const SUPABASE_URL = 'https://vhxyqdhtuyrtovkllwfv.supabase.co';
+        const SUPABASE_KEY = 'sb_publishable_vg2Rmn2g2S8KuwRB39NoAw_T9MlO81D';
+        const ADMIN_USERNAME = 'grom_7777_77';
+        const MIN_PHOTOS = 1;
+        const MAX_PHOTOS = 8;
+        const BANNED_WORDS = ['нарко', 'меф', 'амф', 'зброя', 'казино', 'ставки', 'дроп', 'обнал', 'порно', '18+', 'http://', 'https://', 't.me/'];
+
+        const tg = window.Telegram?.WebApp;
+        if (tg) {
+            tg.expand();
+            tg.ready();
+            tg.setHeaderColor?.('#f7f8fa');
+            tg.setBackgroundColor?.('#f7f8fa');
+        }
+
+        const user = tg?.initDataUnsafe?.user;
+        const currentUserId = user?.id ? String(user.id) : 'guest_default';
+        const currentUserName = user?.first_name || 'LOOK';
+        const currentUsername = user?.username ? `@${user.username}` : '';
+        const isAdmin = (user?.username || '').toLowerCase() === ADMIN_USERNAME.toLowerCase();
+
+        document.getElementById('userGreeting').textContent = `${currentUserName} 👋`;
+        document.getElementById('profileName').textContent = currentUserName;
+        document.getElementById('profileHandle').textContent = currentUsername || 'Telegram Mini App';
+        if (isAdmin) {
+            document.getElementById('adminBadge').style.display = 'inline-block';
+            document.getElementById('reportsBtn').style.display = 'inline-block';
+        }
+
+        const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        let allProducts = [];
+        let likedIds = new Set(JSON.parse(localStorage.getItem('look_likes_' + currentUserId) || '[]'));
+        let boostedIds = new Set(JSON.parse(localStorage.getItem('look_boosts_' + currentUserId) || '[]'));
+        let viewedInSession = new Set();
+
+        let currentView = 'catalog';
+        let myTab = 'active';
+        let catFilter = 'Всі';
+        let cityFilter = '';
+        let cityIndex = -1;
+        let conditionFilter = '';
+        let selectedFiles = [];
+        let activeDetailPhotos = [];
+        let activePhotoIndex = 0;
+        let boostTargetId = null;
+        let boostDays = 1;
+
+        const listingOptions = { condition: 'new', size: 'M' };
+
+        function updateFavBadge() {
+            const el = document.getElementById('favCountBadge');
+            if (el) el.textContent = likedIds.size;
+        }
+        updateFavBadge();
+
+        function notifyAlert(msg) {
+            if (tg?.showAlert) tg.showAlert(msg);
+            else alert(msg);
+        }
+
+        function switchView(view) {
+            currentView = view;
+            document.getElementById('viewCatalog').style.display = view === 'catalog' ? 'block' : 'none';
+            document.getElementById('viewMyProducts').style.display = view === 'mine' ? 'block' : 'none';
+            document.getElementById('viewProfile').style.display = view === 'profile' ? 'block' : 'none';
+
+            document.getElementById('navCatalog').classList.toggle('active', view === 'catalog');
+            document.getElementById('navMine').classList.toggle('active', view === 'mine');
+            document.getElementById('navProfile').classList.toggle('active', view === 'profile');
+
+            if (view === 'mine') renderMyProducts();
+            if (view === 'profile') renderProfileStats();
+        }
+
+        function setMyTab(tab) {
+            myTab = tab;
+            document.getElementById('tabActiveBtn').classList.toggle('active', tab === 'active');
+            document.getElementById('tabFavBtn').classList.toggle('active', tab === 'favorites');
+            renderMyProducts();
+        }
+
+        function renderProfileStats() {
+            const mineCount = allProducts.filter(p => String(p.owner_id) === currentUserId).length;
+            document.getElementById('profileStats').textContent = `Оголошень: ${mineCount} • Вибране: ${likedIds.size}`;
+        }
+
+        function renderMyProducts() {
+            const mine = allProducts.filter(p => String(p.owner_id) === currentUserId);
+            const totalSum = mine.reduce((acc, p) => acc + Number(p.price || 0), 0);
+            const totalViews = mine.reduce((acc, p) => acc + Number(p.views || 0), 0);
+
+            document.getElementById('myTotalValue').textContent = `${totalSum.toLocaleString('uk-UA')} ₴`;
+            document.getElementById('myTotalViews').textContent = totalViews.toLocaleString('uk-UA');
+
+            const list = myTab === 'active'
+                ? mine
+                : allProducts.filter(p => likedIds.has(String(p.id)));
+
+            const container = document.getElementById('myProductsList');
+            if (!list.length) {
+                container.innerHTML = `<div class="status-msg">${myTab === 'active' ? 'У вас ще немає активних оголошень.' : 'У вибраному поки порожньо.'}</div>`;
+                return;
+            }
+
+            container.innerHTML = list.map(item => {
+                const photos = getProductPhotos(item);
+                const thumb = photos[0] || '';
+                const isMine = String(item.owner_id) === currentUserId;
+                const isBoosted = boostedIds.has(String(item.id));
+                return `
+                    <div class="my-row" onclick="openProductDetailById(${item.id})">
+                        <img src="${thumb}" class="my-thumb" alt="${escapeHtml(item.title)}">
+                        <div class="my-info">
+                            <div class="my-title">${escapeHtml(item.title)}</div>
+                            <div class="my-price">${Number(item.price).toLocaleString('uk-UA')} ₴</div>
+                            <div class="my-stats">
+                                <span>👁 ${Number(item.views || 0)}</span>
+                                <span>📍 ${escapeHtml(item.city || '')}</span>
+                                ${isBoosted ? '<span style="color:#d97706;font-weight:700;">⭐ Boost</span>' : ''}
+                            </div>
+                        </div>
+                        <div class="my-actions" onclick="event.stopPropagation()">
+                            ${isMine ? `<button class="boost-pill" onclick="openBoostModal(${item.id})">⭐ Boost</button>` : ''}
+                            ${(isMine || isAdmin) ? `<button class="del-sq" onclick="deleteProduct(${item.id})">🗑</button>` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function openBoostModal(productId) {
+            boostTargetId = productId;
+            boostDays = 1;
+            document.querySelectorAll('#boostOptions .boost-option').forEach((el, i) => el.classList.toggle('selected', i === 0));
+            document.getElementById('boostModal').classList.add('open');
+        }
+
+        function selectBoost(days, el) {
+            boostDays = days;
+            document.querySelectorAll('#boostOptions .boost-option').forEach(o => o.classList.remove('selected'));
+            el.classList.add('selected');
+        }
+
+        function applyBoost() {
+            if (!boostTargetId) return;
+            boostedIds.add(String(boostTargetId));
+            localStorage.setItem('look_boosts_' + currentUserId, JSON.stringify([...boostedIds]));
+            closeModal('boostModal');
+            renderMyProducts();
+            filterProducts();
+            notifyAlert(`Просування на ${boostDays} дн. застосовано.`);
+        }
+
+        function cycleCityFilter() {
+            const cities = [...new Set(allProducts.map(p => (p.city || '').trim()).filter(Boolean))];
+            if (!cities.length) return;
+            cityIndex = (cityIndex + 1) % (cities.length + 1);
+            cityFilter = cityIndex === cities.length ? '' : cities[cityIndex];
+            document.getElementById('cityPillBtn').textContent = cityFilter ? `📍 ${cityFilter}` : '📍 Усі міста';
+            filterProducts();
+        }
+
+        function toggleConditionFilter() {
+            conditionFilter = conditionFilter === '' ? 'new' : (conditionFilter === 'new' ? 'used' : '');
+            const btn = document.getElementById('condFilterBtn');
+            btn.classList.toggle('active', Boolean(conditionFilter));
+            btn.title = conditionFilter ? `Стан: ${conditionFilter === 'new' ? 'Нове' : 'Б/У'}` : 'Фільтр за станом';
+            filterProducts();
+        }
+
+        function selectOption(field, value, btnEl) {
+            listingOptions[field] = value;
+            btnEl.parentElement.querySelectorAll('.option-pill').forEach(b => b.classList.remove('active'));
+            btnEl.classList.add('active');
+        }
+
+        function handleCategoryChange() {
+            const category = document.getElementById('itemCategory').value;
+            const sizeGroup = document.getElementById('sizeFieldGroup');
+            const sizeLabel = document.getElementById('sizeFieldLabel');
+            const sizePills = document.getElementById('sizePills');
+            const customSizeInput = document.getElementById('customSizeInput');
+
+            if (category === 'Одяг') {
+                sizeGroup.style.display = 'block';
+                sizeLabel.textContent = 'Розмір *';
+                sizePills.style.display = 'flex';
+                customSizeInput.style.display = 'none';
+                const activePill = sizePills.querySelector('.option-pill.active');
+                listingOptions.size = activePill ? activePill.dataset.value : 'M';
+            } else if (category === 'Взуття' || category === 'Аксесуари') {
+                sizeGroup.style.display = 'block';
+                sizeLabel.textContent = category === 'Взуття' ? 'Розмір взуття *' : 'Розмір аксесуара *';
+                sizePills.style.display = 'none';
+                customSizeInput.style.display = 'block';
+                customSizeInput.placeholder = category === 'Взуття' ? 'Наприклад: 42 або 42.5' : 'Наприклад: One Size або заміри';
+            } else {
+                sizeGroup.style.display = 'none';
+                customSizeInput.value = '';
+                listingOptions.size = '';
+            }
+        }
+
+        function getProductPhotos(item) {
+            if (Array.isArray(item.images) && item.images.length > 0) return item.images;
+            return item.image_url ? [item.image_url] : [];
+        }
+
+        async function loadProducts(isInitial = false) {
+            const grid = document.getElementById('productGrid');
+            const { data, error } = await supabaseClient
+                .from('products')
+                .select('*')
+                .order('created_at', { ascending: false });
+
+            if (error) {
+                grid.innerHTML = `<div class="status-msg">Помилка завантаження: ${escapeHtml(error.message)}</div>`;
+            } else {
+                allProducts = data || [];
+                filterProducts();
+                if (currentView === 'mine') renderMyProducts();
+                if (currentView === 'profile') renderProfileStats();
+            }
+
+            if (isInitial) {
+                setTimeout(() => document.getElementById('splashScreen')?.classList.add('hidden'), 600);
+            }
+        }
+
+        function toggleLike(event, productId) {
+            event.stopPropagation();
+            const idStr = String(productId);
+            if (likedIds.has(idStr)) likedIds.delete(idStr);
+            else likedIds.add(idStr);
+            localStorage.setItem('look_likes_' + currentUserId, JSON.stringify([...likedIds]));
+            updateFavBadge();
+            filterProducts();
+            if (currentView === 'mine') renderMyProducts();
+        }
+
+        function renderProducts(items) {
+            const grid = document.getElementById('productGrid');
+            if (!items.length) {
+                grid.innerHTML = '<div class="status-msg">Товарів за цим фільтром поки немає.</div>';
+                return;
+            }
+
+            const sorted = [...items].sort((a, b) => {
+                const ba = boostedIds.has(String(a.id)) ? 1 : 0;
+                const bb = boostedIds.has(String(b.id)) ? 1 : 0;
+                return bb - ba;
+            });
+
+            grid.innerHTML = sorted.map(item => {
+                const isLiked = likedIds.has(String(item.id));
+                const isBoosted = boostedIds.has(String(item.id));
+                const photos = getProductPhotos(item);
+                const mainPhoto = photos[0] || '';
+                return `
+                    <div class="product-card" onclick="openProductDetailById(${item.id})">
+                        <div class="card-media">
+                            ${isBoosted ? '<span class="badge-boost">⭐ TOP</span>' : ''}
+                            <button type="button" class="heart-btn ${isLiked ? 'liked' : ''}" onclick="toggleLike(event, ${item.id})">${isLiked ? '♥' : '♡'}</button>
+                            ${photos.length > 1 ? `<span class="badge-photos">${photos.length} фото</span>` : ''}
+                            <img src="${mainPhoto}" alt="${escapeHtml(item.title)}" loading="lazy">
+                            <button type="button" class="quick-add-btn" onclick="openProductDetailById(${item.id}); event.stopPropagation();">+</button>
+                        </div>
+                        <div class="card-body">
+                            <div class="card-title">${escapeHtml(item.title)}</div>
+                            <div class="card-price">${Number(item.price).toLocaleString('uk-UA')} ₴</div>
+                            <div class="card-meta">${escapeHtml(item.city || '')} • 👁 ${Number(item.views || 0)}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function openProductDetailById(id) {
+            const item = allProducts.find(p => Number(p.id) === Number(id));
+            if (item) openProductDetail(item);
+        }
+
+        async function openProductDetail(item) {
+            const isMine = String(item.owner_id) === currentUserId;
+            const canDelete = isMine || isAdmin;
+            activeDetailPhotos = getProductPhotos(item);
+            activePhotoIndex = 0;
+
+            if (!viewedInSession.has(item.id)) {
+                viewedInSession.add(item.id);
+                const nextViews = Number(item.views || 0) + 1;
+                item.views = nextViews;
+                supabaseClient.from('products').update({ views: nextViews }).eq('id', item.id).then(() => filterProducts());
+            }
+
+            const condText = item.condition === 'used' ? 'Б/У' : 'Нове';
+            const sizeText = item.size ? ` • Розмір: <b>${escapeHtml(item.size)}</b>` : '';
+            const thumbsHtml = activeDetailPhotos.length > 1
+                ? `<div class="thumbs-row" id="detailThumbs">${activeDetailPhotos.map((url, idx) => `<img src="${url}" class="thumb-item ${idx === 0 ? 'active' : ''}" onclick="setDetailPhoto(${idx})">`).join('')}</div>`
+                : '';
+            const navHtml = activeDetailPhotos.length > 1
+                ? `<button class="gallery-nav gallery-prev" onclick="changeDetailPhoto(-1)">&#8249;</button><button class="gallery-nav gallery-next" onclick="changeDetailPhoto(1)">&#8250;</button>`
+                : '';
+
+            document.getElementById('detailContent').innerHTML = `
+                <div class="gallery-wrap">
+                    <img id="detailMainImg" class="detail-img" src="${activeDetailPhotos[0] || ''}" alt="${escapeHtml(item.title)}">
+                    ${navHtml}
+                </div>
+                ${thumbsHtml}
+                <div style="font-size:24px;font-weight:900;color:var(--navy);margin-bottom:4px;">${Number(item.price).toLocaleString('uk-UA')} ₴</div>
+                <div style="font-size:17px;font-weight:700;margin-bottom:10px;">${escapeHtml(item.title)}</div>
+                <div style="background:var(--bg-app);border:1px solid var(--border);border-radius:12px;padding:10px 12px;font-size:12px;color:var(--text-sub);margin-bottom:12px;line-height:1.5;">
+                    Категорія: <b>${escapeHtml(item.category)}</b> • Стан: <b>${condText}</b>${sizeText}<br>
+                    Місто: <b>${escapeHtml(item.city)}</b> • Переглядів: <b>${Number(item.views || 0)}</b><br>
+                    Продавець: <b>${escapeHtml(item.seller_name)}</b> ${escapeHtml(item.seller_username || '')}
+                </div>
+                <div style="font-size:14px;line-height:1.5;color:#374151;margin-bottom:16px;white-space:pre-wrap;">${escapeHtml(item.description || 'Опис не вказано')}</div>
+                ${!isMine && item.seller_username ? `<button class="btn-blue" onclick="contactSeller('${item.seller_username}')">Написати продавцю (${escapeHtml(item.seller_username)})</button>` : ''}
+                ${isMine ? `<button class="btn-blue" onclick="closeModal('detailModal'); openBoostModal(${item.id})">⭐ Просувати оголошення</button>` : ''}
+                ${!isMine ? `<button class="btn-ghost" onclick="reportProduct(${item.id}, '${escapeJs(item.title)}')">Поскаржитися</button>` : ''}
+                ${canDelete ? `<button class="btn-ghost" style="color:var(--danger);border-color:#fecaca;" onclick="deleteProduct(${item.id})">Видалити оголошення</button>` : ''}
+            `;
+            document.getElementById('detailModal').classList.add('open');
+        }
+
+        function setDetailPhoto(index) {
+            if (!activeDetailPhotos.length) return;
+            activePhotoIndex = (index + activeDetailPhotos.length) % activeDetailPhotos.length;
+            document.getElementById('detailMainImg').src = activeDetailPhotos[activePhotoIndex];
+            document.querySelectorAll('#detailThumbs .thumb-item').forEach((el, idx) => el.classList.toggle('active', idx === activePhotoIndex));
+        }
+
+        function changeDetailPhoto(delta) { setDetailPhoto(activePhotoIndex + delta); }
+
+        function contactSeller(username) {
+            const clean = username.replace('@', '');
+            if (tg?.openTelegramLink) tg.openTelegramLink(`https://t.me/${clean}`);
+            else window.open(`https://t.me/${clean}`, '_blank');
+        }
+
+        async function reportProduct(productId, title) {
+            const reason = prompt('Вкажіть причину скарги:');
+            if (!reason || !reason.trim()) return;
+            const { error } = await supabaseClient.from('reports').insert([{
+                product_id: productId,
+                product_title: title,
+                reporter_id: currentUserId,
+                reason: reason.trim()
+            }]);
+            notifyAlert(error ? 'Помилка: ' + error.message : 'Скаргу надіслано.');
+        }
+
+        async function deleteProduct(productId) {
+            if (!confirm('Видалити це оголошення?')) return;
+            const { error } = await supabaseClient.from('products').delete().eq('id', productId);
+            if (error) { notifyAlert('Помилка видалення: ' + error.message); return; }
+            closeModal('detailModal');
+            await loadProducts();
+        }
+
+        function compressImage(file, maxWidth = 1280, quality = 0.82) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = event => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const canvas = document.createElement('canvas');
+                        let w = img.width, h = img.height;
+                        if (w > maxWidth) { h = Math.round((h * maxWidth) / w); w = maxWidth; }
+                        canvas.width = w; canvas.height = h;
+                        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                        canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Не вдалося стиснути фото')), 'image/jpeg', quality);
+                    };
+                    img.onerror = () => reject(new Error('Непідтримуваний формат фото'));
+                    img.src = event.target.result;
+                };
+                reader.onerror = () => reject(new Error('Помилка читання файлу'));
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function handlePhotoSelection(event) {
+            const incoming = Array.from(event.target.files || []);
+            event.target.value = '';
+            if (!incoming.length) return;
+            const slots = MAX_PHOTOS - selectedFiles.length;
+            if (slots <= 0) { notifyAlert(`Максимум ${MAX_PHOTOS} фото.`); return; }
+            selectedFiles = selectedFiles.concat(incoming.slice(0, slots));
+            renderPhotoPreviews();
+        }
+
+        function removeSelectedPhoto(idx) {
+            selectedFiles.splice(idx, 1);
+            renderPhotoPreviews();
+        }
+
+        function renderPhotoPreviews() {
+            document.getElementById('photoLabel').textContent = `Фото товару: обрано ${selectedFiles.length} з ${MAX_PHOTOS} (мінімум ${MIN_PHOTOS} фото) *`;
+            document.getElementById('photoPreviewGrid').innerHTML = selectedFiles.map((file, idx) => `
+                <div class="preview-card">
+                    <img src="${URL.createObjectURL(file)}" alt="Фото ${idx + 1}">
+                    <button type="button" class="remove-photo-btn" onclick="removeSelectedPhoto(${idx})">&times;</button>
+                </div>
+            `).join('');
+        }
+
+        async function publishProduct() {
+            const title = document.getElementById('itemTitle').value.trim();
+            const price = Number(document.getElementById('itemPrice').value);
+            const category = document.getElementById('itemCategory').value;
+            const description = document.getElementById('itemDesc').value.trim();
+            const city = document.getElementById('itemCity').value.trim();
+            const agreed = document.getElementById('agreeRules').checked;
+            const customSize = document.getElementById('customSizeInput').value.trim();
+            const finalSize = category === 'Одяг' ? listingOptions.size : (category === 'Електроніка' ? '' : customSize);
+
+            if (!title || !price || price <= 0 || !city) { notifyAlert('Заповніть назву, ціну та місто.'); return; }
+            if (category !== 'Електроніка' && !finalSize) { notifyAlert('Вкажіть розмір.'); return; }
+            if (selectedFiles.length < MIN_PHOTOS) { notifyAlert('Додайте мінімум 1 фото.'); return; }
+            if (!agreed) { notifyAlert('Погодьтеся з Правилами платформи.'); return; }
+
+            const lower = `${title} ${description}`.toLowerCase();
+            const badWord = BANNED_WORDS.find(w => lower.includes(w));
+            if (badWord) { notifyAlert(`Заборонене слово або посилання: ${badWord}`); return; }
+
+            const btn = document.getElementById('publishBtn');
+            btn.disabled = true;
+
+            try {
+                const uploadedUrls = [];
+                for (let i = 0; i < selectedFiles.length; i++) {
+                    btn.textContent = `Завантаження фото ${i + 1} з ${selectedFiles.length}...`;
+                    const blob = await compressImage(selectedFiles[i]);
+                    const fileName = `${Date.now()}_${i}_${Math.random().toString(36).slice(2)}.jpg`;
+                    const { error: uploadError } = await supabaseClient.storage.from('items').upload(fileName, blob, { contentType: 'image/jpeg' });
+                    if (uploadError) throw uploadError;
+                    const { data: urlData } = supabaseClient.storage.from('items').getPublicUrl(fileName);
+                    uploadedUrls.push(urlData.publicUrl);
+                }
+
+                btn.textContent = 'Публікація...';
+                const { error: insertError } = await supabaseClient.from('products').insert([{
+                    owner_id: currentUserId,
+                    seller_name: currentUserName,
+                    seller_username: currentUsername,
+                    title,
+                    description,
+                    price,
+                    category,
+                    condition: listingOptions.condition,
+                    size: finalSize,
+                    city,
+                    image_url: uploadedUrls[0],
+                    images: uploadedUrls
+                }]);
+                if (insertError) throw insertError;
+
+                document.getElementById('itemTitle').value = '';
+                document.getElementById('itemPrice').value = '';
+                document.getElementById('itemDesc').value = '';
+                document.getElementById('itemCity').value = '';
+                document.getElementById('customSizeInput').value = '';
+                document.getElementById('agreeRules').checked = false;
+                selectedFiles = [];
+                renderPhotoPreviews();
+
+                closeModal('addModal');
+                await loadProducts();
+                switchView('mine');
+            } catch (err) {
+                notifyAlert('Помилка публікації: ' + err.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Опублікувати для всіх';
+            }
+        }
+
+        async function openReportsModal() {
+            document.getElementById('reportsModal').classList.add('open');
+            const box = document.getElementById('reportsList');
+            box.innerHTML = 'Завантаження...';
+            const { data, error } = await supabaseClient.from('reports').select('*').order('created_at', { ascending: false });
+            if (error || !data?.length) { box.innerHTML = '<div class="status-msg">Скарг немає.</div>'; return; }
+            box.innerHTML = data.map(r => `<div class="report-item"><b>#${r.product_id} ${escapeHtml(r.product_title)}</b><br>${escapeHtml(r.reason)}</div>`).join('');
+        }
+
+        function setCatFilter(cat, el) {
+            catFilter = cat;
+            document.querySelectorAll('#catChips .chip').forEach(c => c.classList.remove('active'));
+            el.classList.add('active');
+            filterProducts();
+        }
+
+        function filterProducts() {
+            const q = document.getElementById('searchInput').value.toLowerCase().trim();
+            const list = allProducts.filter(p => {
+                const okCat = catFilter === 'Всі' || p.category === catFilter;
+                const okCity = !cityFilter || (p.city || '').toLowerCase() === cityFilter.toLowerCase();
+                const okCond = !conditionFilter || p.condition === conditionFilter;
+                const okSearch = !q ||
+                    (p.title && p.title.toLowerCase().includes(q)) ||
+                    (p.description && p.description.toLowerCase().includes(q)) ||
+                    (p.city && p.city.toLowerCase().includes(q));
+                return okCat && okCity && okCond && okSearch;
+            });
+            renderProducts(list);
+        }
+
+        function openAddModal() {
+            handleCategoryChange();
+            renderPhotoPreviews();
+            document.getElementById('addModal').classList.add('open');
+        }
+        function openRulesModal() { document.getElementById('rulesModal').classList.add('open'); }
+        function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+        function escapeHtml(str) { const d = document.createElement('div'); d.textContent = str || ''; return d.innerHTML; }
+        function escapeJs(str) { return (str || '').replace(/'/g, "\\'"); }
+
+        loadProducts(true);
+    </script>
+</body>
+</html>
